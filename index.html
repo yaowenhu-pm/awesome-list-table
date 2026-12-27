@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Awesome 榜单中文速查表 · 677 个精选资源列表</title>
+<title>Awesome 榜单中文速查表</title>
 <style>
   :root{
     --bg:#f7f7f5; --card:#fff; --line:#e5e3dd; --text:#1f1e1c; --muted:#75726b;
@@ -56,6 +56,8 @@
   .c-cat span{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--accent-soft);
     color:#3f51b5;font-size:11.5px;white-space:nowrap}
   .c-d{width:38%;color:#3d3b37}
+  .c-d small{color:var(--accent);white-space:nowrap}
+  .c-name .grp{overflow-wrap:anywhere;color:var(--muted)}
   .c-s{color:var(--muted)}
   mark{background:var(--hi);color:inherit;border-radius:2px;padding:0 1px}
 
@@ -89,7 +91,7 @@
     <div style="display:flex;align-items:center;justify-content:space-between;gap:16px"><h1>Awesome 榜单中文速查表</h1><a class="github-source" href="https://github.com/yaowenhu-pm/awesome-list-table" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 查看项目源码（新标签页）" title="GitHub · 项目源码"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a></div>
     <div class="sub">
       整理自 <a href="https://github.com/sindresorhus/awesome" target="_blank" rel="noopener">sindresorhus/awesome</a>
-      ，共 <b>677</b> 个精选资源列表、<b>26</b> 个分类。项目名可直接点进原仓库。内容与用途为中文补写。
+      <span id="coverage"></span>。中文说明供筛选，选型前请打开原仓核对。
     </div>
     <div class="controls">
       <input id="q" type="search" placeholder="搜索项目名、分类、内容或用途，例如 Rust / 爬虫 / 面试" autocomplete="off">
@@ -114,9 +116,10 @@
   <div class="empty" id="empty" hidden>没有匹配的项目，换个关键词试试。</div>
 </main>
 
-<footer>数据抓取自 awesome 仓库 readme.md（2026-08-07）。原榜单只有项目名和英文一句话，中文的"内容是什么/有什么用"两列是补写的解读，仅供快速筛选参考。</footer>
+<footer>数据抓取自 awesome 仓库 readme.md（2026-08-07）。标记只说明上游当时是否有简介。中文用途由维护者补写，不能替代官方文档。</footer>
 
 <script src="data.js"></script>
+<script src="source-labels.js"></script>
 <script>
 const tb = document.getElementById('tb');
 const q = document.getElementById('q');
@@ -126,14 +129,28 @@ const emptyEl = document.getElementById('empty');
 let active = null;
 
 const counts = {};
-DATA.forEach(d => counts[d.c] = (counts[d.c]||0)+1);
+const names = new Map();
+const sources = { "据简介改写": 0, "按名称推断": 0, "待核": 0 };
+function sourceOf(d) { return SOURCE_LABELS[d.u] || "待核"; }
+DATA.forEach(d => {
+  counts[d.c] = (counts[d.c] || 0) + 1;
+  names.set(d.n, (names.get(d.n) || 0) + 1);
+  sources[sourceOf(d)]++;
+});
+document.getElementById("coverage").textContent =
+  `，2026-08-07 快照，共 ${DATA.length} 条、${Object.keys(counts).length} 类。` +
+  Object.entries(sources).filter(([, n]) => n).map(([label, n]) => `${n} 条${label}`).join("，");
+function groupOf(d) {
+  const repo = names.get(d.n) > 1 ? new URL(d.u).pathname.slice(1) : "";
+  return [d.g, repo].filter(Boolean).join(" · ");
+}
 
 function buildChips(){
   const all = document.createElement('div');
   all.className = 'chip on'; all.dataset.cat = '';
   all.innerHTML = '全部<span class="k">' + DATA.length + '</span>';
   chipsEl.appendChild(all);
-  CATS.forEach(c => {
+  CATS.filter(c => counts[c]).concat(Object.keys(counts).filter(c => !CATS.includes(c))).forEach(c => {
     const el = document.createElement('div');
     el.className = 'chip'; el.dataset.cat = c;
     el.innerHTML = c + '<span class="k">' + counts[c] + '</span>';
@@ -161,15 +178,15 @@ function render(){
   const rows = DATA.filter(d => {
     if(active && d.c !== active) return false;
     if(!lk) return true;
-    return (d.n + ' ' + d.g + ' ' + d.c + ' ' + d.d + ' ' + d.s).toLowerCase().includes(lk);
+    return (d.n + ' ' + groupOf(d) + ' ' + d.c + ' ' + d.d + ' ' + d.s).toLowerCase().includes(lk);
   });
   tb.innerHTML = rows.map((d,i) =>
     '<tr>' +
       '<td class="c-idx">' + (i+1) + '</td>' +
       '<td class="c-name"><a href="' + d.u + '" target="_blank" rel="noopener">' + hl(d.n,kw) + '</a>' +
-        (d.g ? '<span class="grp">' + hl(d.g,kw) + '</span>' : '') + '</td>' +
+        (groupOf(d) ? '<span class="grp">' + hl(groupOf(d),kw) + '</span>' : '') + '</td>' +
       '<td class="c-cat"><span>' + hl(d.c,kw) + '</span></td>' +
-      '<td class="c-d">' + hl(d.d,kw) + '</td>' +
+      '<td class="c-d"><small>' + sourceOf(d) + '</small> ' + hl(d.d,kw) + '</td>' +
       '<td class="c-s">' + hl(d.s,kw) + '</td>' +
     '</tr>').join('');
   statEl.innerHTML = '当前显示 <b>' + rows.length + '</b> / ' + DATA.length + ' 条';
